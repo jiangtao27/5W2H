@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>5W2H 交互式学习指南 - Bug修复版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            overflow-x: hidden;
+            background-color: #0f172a;
+            color: white;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .structure-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        @media (max-width: 640px) {
+            .structure-container {
+                height: 300px;
+            }
+        }
+        
+        .center-node {
+            position: relative;
+            z-index: 20;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #3b82f6, #9333ea);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.5);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .center-node:hover {
+            transform: scale(1.1);
+        }
+        
+        .satellite-node {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+        
+        .satellite-node:hover {
+            transform: scale(1.15) !important;
+            z-index: 30;
+            box-shadow: 0 0 25px currentColor;
+        }
+        
+        .satellite-node.active {
+            transform: scale(1.2) !important;
+            box-shadow: 0 0 30px currentColor;
+            z-index: 30;
+        }
+        
+        .connection-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .connection-line {
+            stroke-width: 2;
+            stroke-linecap: round;
+            opacity: 0.3;
+            transition: opacity 0.3s;
+        }
+        
+        .connection-line.active {
+            opacity: 0.8;
+            stroke-width: 3;
+            filter: drop-shadow(0 0 4px currentColor);
+        }
+        
+        .info-popup {
+            position: fixed;
+            background: rgba(255, 255, 255, 0.98);
+            color: #1e293b;
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            max-width: 280px;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(10px);
+            transition: opacity 0.3s, transform 0.3s;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .info-popup.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+        
+        .info-popup::before {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: white;
+            transform: rotate(45deg);
+            left: -6px;
+            top: 24px;
+            border-left: 1px solid rgba(0,0,0,0.1);
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        @media (max-width: 768px) {
+            .info-popup::before {
+                display: none;
+            }
+        }
+        
+        .detail-card {
+            transition: all 0.3s ease;
+        }
+        
+        .detail-card:hover {
+            transform: translateY(-4px);
+        }
+        
+        .detail-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+        
+        .detail-card.expanded .detail-content {
+            max-height: 300px;
+            opacity: 1;
+            margin-top: 1rem;
+        }
+        
+        .detail-card.expanded {
+            ring: 2px solid rgba(255,255,255,0.3);
+        }
+        
+        .drop-zone {
+            min-height: 80px;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .drop-zone.drag-over {
+            border-color: #60a5fa;
+            background: rgba(96, 165, 250, 0.1);
+            transform: scale(1.02);
+        }
+        
+        .drop-zone.matched {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+            border-style: solid;
+        }
+        
+        /* 修复：拖拽元素基础样式 */
+        .draggable-item {
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+            transition: all 0.2s;
+            position: relative;
+            display: inline-block;
+        }
+        
+        .draggable-item:active {
+            cursor: grabbing;
+        }
+        
+        /* 修复：选中状态使用transform而非fixed定位，避免飞走 */
+        .draggable-item.selected {
+            ring: 3px solid white;
+            transform: scale(1.1) translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            z-index: 50;
+        }
+        
+        /* 触摸拖动时的特殊样式 */
+        .draggable-item.dragging {
+            position: fixed !important;
+            z-index: 1000 !important;
+            pointer-events: none;
+            transform: scale(1.1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+        
+        .scenario-content {
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        #particleCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        @media (max-width: 768px) {
+            .satellite-node {
+                width: 48px;
+                height: 48px;
+                font-size: 0.875rem;
+            }
+            .center-node {
+                width: 64px;
+                height: 64px;
+                font-size: 1rem;
+            }
+            .info-popup {
+                max-width: 220px;
+                font-size: 0.875rem;
+            }
+        }
+        
+        .success-pulse {
+            animation: successPulse 0.6s ease;
+        }
+        
+        @keyframes successPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); background: rgba(16, 185, 129, 0.2); }
+        }
+        
+        /* 修复：确保匹配的卡片不会飞走 */
+        .draggable-item.matched {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.8);
+            visibility: hidden;
+        }
+        
+        /* 粒子边界限制 */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            will-change: transform, opacity;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- 导航栏 -->
+    <nav class="fixed top-0 w-full z-50 glass-panel border-b border-white/10 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center font-bold text-lg shadow-lg">
+                        5W
+                    </div>
+                    <div>
+                        <span class="font-bold text-xl tracking-tight block leading-none">5W2H</span>
+                        <span class="text-xs text-gray-400">分析法学习指南</span>
+                    </div>
+                </div>
+                
+                <button class="md:hidden p-2 rounded-lg hover:bg-white/10" onclick="toggleMobileMenu()">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+                
+                <div class="hidden md:flex space-x-1 text-sm font-medium">
+                    <a href="#overview" class="px-4 py-2 rounded-lg hover:bg-white/10 transition-colors">总览</a>
+                    <a href="#details" class="px-4 py-2 rounded-lg hover:bg-white/10 transition-colors">深度解析</a>
+                    <a href="#scenario" class="px-4 py-2 rounded-lg hover:bg-white/10 transition-colors">实战场景</a>
+                    <a href="#practice" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 transition-colors">互动练习</a>
+                </div>
+            </div>
+            
+            <div id="mobileMenu" class="hidden md:hidden pb-4 space-y-1">
+                <a href="#overview" class="block px-4 py-2 hover:bg-white/10 rounded-lg">总览</a>
+                <a href="#details" class="block px-4 py-2 hover:bg-white/10 rounded-lg">深度解析</a>
+                <a href="#scenario" class="block px-4 py-2 hover:bg-white/10 rounded-lg">实战场景</a>
+                <a href="#practice" class="block px-4 py-2 bg-blue-600 rounded-lg">互动练习</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="overview" class="relative min-h-screen flex items-center justify-center pt-16 overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900"></div>
+        <canvas id="particleCanvas"></canvas>
+        
+        <div class="relative z-10 text-center px-4 max-w-5xl mx-auto w-full">
+            <div class="mb-8 inline-block">
+                <span class="px-4 py-1 rounded-full bg-blue-500/20 text-blue-300 text-sm font-medium border border-blue-500/30">
+                    系统化思维工具
+                </span>
+            </div>
+            
+            <h1 class="text-4xl sm:text-5xl md:text-7xl font-black mb-6 leading-tight">
+                <span class="block gradient-text mb-2">5W2H 分析法</span>
+                <span class="text-xl sm:text-2xl md:text-3xl font-light text-gray-400 block mt-2">
+                    全方位拆解问题的黄金法则
+                </span>
+            </h1>
+            
+            <p class="text-base sm:text-lg text-gray-400 mb-12 max-w-2xl mx-auto leading-relaxed px-4">
+                通过七个关键维度，系统化梳理任何复杂问题。<br class="hidden sm:block">
+                <span class="text-blue-400 font-medium">What · Why · Who · When · Where · How · How much</span>
+            </p>
+
+            <div class="structure-container mb-12" id="structureMap">
+                <svg class="connection-svg" id="connectionSvg"></svg>
+                
+                <div class="center-node" onclick="activateAllNodes()" title="点击激活全部">
+                    核心
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-center gap-4 px-4">
+                <button onclick="scrollToSection('details')" class="px-8 py-3 bg-white text-slate-900 rounded-full font-bold hover:bg-gray-100 transition-all transform hover:scale-105 shadow-lg flex items-center justify-center gap-2">
+                    <span>开始学习</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                </button>
+                <button onclick="scrollToSection('scenario')" class="px-8 py-3 border border-white/30 rounded-full font-bold hover:bg-white/10 transition-all flex items-center justify-center gap-2">
+                    <span>实战演示</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 信息提示框 -->
+    <div id="infoPopup" class="info-popup">
+        <h4 class="font-bold text-lg mb-1" id="popupTitle"></h4>
+        <p class="text-gray-600 text-sm mb-2" id="popupDesc"></p>
+        <div class="pt-2 border-t border-gray-200">
+            <p class="text-xs text-gray-500" id="popupExample"></p>
+        </div>
+    </div>
+
+    <!-- 深度解析区域 -->
+    <section id="details" class="py-20 bg-slate-800/50 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl sm:text-4xl font-bold mb-4">七大维度深度解析</h2>
+                <p class="text-gray-400">点击卡片展开详细说明、记忆技巧与实战案例</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="cardsContainer">
+                <!-- What -->
+                <div class="detail-card glass-card rounded-2xl p-6 cursor-pointer" onclick="toggleCard(this)" data-color="blue">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center text-xl font-bold shadow-lg shadow-blue-500/30">W</div>
+                        <span class="text-xs text-blue-400 font-medium px-2 py-1 bg-blue-500/10 rounded-full">是什么</span>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">What</h3>
+                    <p class="text-gray-400 text-sm mb-2">明确目标与内容</p>
+                    <div class="detail-content">
+                        <div class="space-y-3 text-sm text-gray-300 pt-2 border-t border-white/10">
+                            <p><strong class="text-blue-400">核心问题：</strong>我们要做什么？具体任务是什么？需要交付什么成果？</p>
+                            <div class="bg-blue-500/10 p-3 rounded-lg">
+                                <p class="text-blue-300 text-xs mb-1">💡 记忆口诀</p>
+                                <p class="text-white">"什么事" —— 明确对象与内容</p>
+                            </div>
+                            <div class="text-xs text-gray-500">
+                                <strong>例如：</strong>开发一款移动办公APP，包含日程管理、文件共享功能
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-xs text-gray-500">
+                        <span>点击查看详情</span>
+                        <svg class="w-4 h-4 ml-1 transform transition-transform duration-300 expand-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+
+                <!-- Why -->
+                <div class="detail-card glass-card rounded-2xl p-6 cursor-pointer" onclick="toggleCard(this)" data-color="purple">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-purple-500 rounded-xl flex items-center justify-center text-xl font-bold shadow-lg shadow-purple-500/30">W</div>
+                        <span class="text-xs text-purple-400 font-medium px-2 py-1 bg-purple-500/10 rounded-full">为什么</span>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Why</h3>
+                    <p class="text-gray-400 text-sm mb-2">理解原因与价值</p>
+                    <div class="detail-content">
+                        <div class="space-y-3 text-sm text-gray-300 pt-2 border-t border-white/10">
+                            <p><strong class="text-purple-400">核心问题：</strong>为什么要这样做？背后的动机是什么？解决了什么痛点？</p>
+                            <div class="bg-purple-500/10 p-3 rounded-lg">
+                                <p class="text-purple-300 text-xs mb-1">💡 记忆口诀</p>
+                                <p class="text-white">"为何做" —— 理解动机与价值</p>
+                            </div>
+                            <div class="text-xs text-gray-500">
+                                <strong>例如：</strong>现有工具操作复杂，希望提升团队协作效率30%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-xs text-gray-500">
+                        <span>点击查看详情</span>
+                        <svg class="w-4 h-4 ml-1 transform transition-transform duration-300 expand-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+
+                <!-- Who -->
+                <div class="detail-card glass-card rounded-2xl p-6 cursor-pointer" onclick="toggleCard(this)" data-color="pink">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-pink-500 rounded-xl flex items-center justify-center text-xl font-bold shadow-lg shadow-pink-500/30">W</div>
+                        <span class="text-xs text-pink-400 font-medium px-2 py-1 bg-pink-500/10 rounded-full">谁来做</span>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Who</h3>
+                    <p class="text-gray-400 text-sm mb-2">确定责任人与参与方</p>
+                    <div class="detail-content">
+                        <div class="space-y-3 text-sm text-gray-300 pt-2 border-t border-white/10">
+                            <p><strong class="text-pink-400">核心问题：</strong>由谁负责？需要哪些人参与？谁是最终决策者？</p>
+                            <div class="bg-pink-500/10 p-3 rounded-lg">
+                                <p class="text-pink-300 text-xs mb-1">💡 记忆口诀</p>
+                                <p class="text-white">"谁来做" —— 明确责任人与团队</p>
+                            </div>
+                            <div class="text-xs text-gray-500">
+                                <strong>例如：</strong>产品总监负责，5名全栈工程师，2名UI设计师
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-xs text-gray-500">
+                        <span>点击查看详情</span>
+                        <svg class="w-4 h-4 ml-1 transform transition-transform duration-300 expand-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+
+                <!-- When -->
+                <div class="detail-card glass-card rounded-2xl p-6 cursor-pointer" onclick="toggleCard(this)" data-color="orange">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-orange-500 rounded-xl flex items-center justify-center text-xl font-bold shadow-lg shadow-orange-500/30">W</div>
+                        <span class="text-xs text-orange-400 font-medium px-2 py-1 bg-orange-500/10 rounded-full">何时做</span>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">When</h3>
+                    <p class="text-gray-400 text-sm mb-2">制定时间计划表</p>
+                    <div class="detail-content">
+                        <div class="space-y-3 text-sm text-gray-300 pt-2 border-t border-white/10">
+                            <p><strong class="text-orange-400">核心问题：</strong>什么时候开始？何时完成？关键里程碑是什么？</p>
+                            <div class="bg-orange-500/10 p-3 rounded-lg">
+                                <p class="text-orange-300 text-xs mb-1">💡 记忆口诀</p>
+                                <p class="text-white">"何时做" —— 制定时间计划表</p>
+                            </div>
+                            <div class="text-xs text-gray-500">
+                                <strong>例如：</strong>3月1日启动，6月30日上线，每周五进度评审
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-xs text-gray-500">
+                        <span>点击查看详情</span>
+                        <svg class="w-4 h-4 ml-1 transform transition-transform duration-300 expand-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+
+                <!-- Where -->
+                <div class="detail-card glass-card rounded-2xl p-6 cursor-pointer" onclick="toggleCard(this)" data-color="emerald">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-emerald-500 rounded-xl flex items-center justify-center text-xl font-bold shadow-lg shadow-emerald-500/30">W</div>
+                        <span class="text-xs text-emerald-400 font-medium px-2 py-1 bg-emerald-500/10 rounded-full">何地做</span>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Where</h3>
+                    <p class="text-gray-400 text-sm mb-2">确定地点与范围</p>
+                    <div class="detail-content">
+                        <div class="space-y-3 text-sm text-gray-300 pt-2 border-t border-white/10">
+                            <p><strong class="text-emerald-400">核心问题：</strong>在哪里执行？范围是什么？涉及哪些渠道/地区？</p>
+                            <div class="bg-emerald-500/10 p-3 rounded-lg">
+                                <p class="text-emerald-300 text-xs mb-1">💡 记忆口诀</p>
+                                <p class="text-white">"何地做" —— 确定场所与范围</p>
+                            </div>
+                            <div class="text-xs text-gray-500">
+                                <strong>例如：</strong>总部研发中心，同步覆盖华东、华南市场
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-xs text-gray-500">
+                        <span>点击查看详情</span>
+                        <svg class="w-4 h-4 ml-1 transform transition-transform duration-300 expand-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+
+                <!-- How -->
+                <div class="detail-card glass-card rounded-2xl p-6 cursor-pointer" onclick="toggleCard(this)" data-color="cyan">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-cyan-500 rounded-xl flex items-center justify-center text-xl font-bold shadow-lg shadow-cyan-500/30">H</div>
+                        <span class="text-xs text-cyan-400 font-medium px-2 py-1 bg-cyan-500/10 rounded-full">怎么做</span>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">How</h3>
+                    <p class="text-gray-400 text-sm mb-2">设计执行方案</p>
+                    <div class="detail-content">
+                        <div class="space-y-3 text-sm text-gray-300 pt-2 border-t border-white/10">
+                            <p><strong class="text-cyan-400">核心问题：</strong>如何实施？具体步骤？采用什么方法/技术？</p>
+                            <div class="bg-cyan-500/10 p-3 rounded-lg">
+                                <p class="text-cyan-300 text-xs mb-1">💡 记忆口诀</p>
+                                <p class="text-white">"如何做" —— 设计执行方案</p>
+                            </div>
+                            <div class="text-xs text-gray-500">
+                                <strong>例如：</strong>采用敏捷开发，双周迭代，持续集成部署
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-xs text-gray-500">
+                        <span>点击查看详情</span>
+                        <svg class="w-4 h-4 ml-1 transform transition-transform duration-300 expand-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+
+                <!-- How much -->
+                <div class="detail-card glass-card rounded-2xl p-6 cursor-pointer md:col-span-2 lg:col-span-1" onclick="toggleCard(this)" data-color="amber">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-amber-500 rounded-xl flex items-center justify-center text-lg font-bold shadow-lg shadow-amber-500/30">H$</div>
+                        <span class="text-xs text-amber-400 font-medium px-2 py-1 bg-amber-500/10 rounded-full">何代价</span>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">How much</h3>
+                    <p class="text-gray-400 text-sm mb-2">评估成本与资源</p>
+                    <div class="detail-content">
+                        <div class="space-y-3 text-sm text-gray-300 pt-2 border-t border-white/10">
+                            <p><strong class="text-amber-400">核心问题：</strong>预算是多少？人力成本？达到什么程度/数量？</p>
+                            <div class="bg-amber-500/10 p-3 rounded-lg">
+                                <p class="text-amber-300 text-xs mb-1">💡 记忆口诀</p>
+                                <p class="text-white">"何代价" —— 评估资源与成本</p>
+                            </div>
+                            <div class="text-xs text-gray-500">
+                                <strong>例如：</strong>预算100万，预期获客成本50元/人，ROI目标300%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center text-xs text-gray-500">
+                        <span>点击查看详情</span>
+                        <svg class="w-4 h-4 ml-1 transform transition-transform duration-300 expand-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 实战场景模拟器 -->
+    <section id="scenario" class="py-20 bg-slate-900 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl sm:text-4xl font-bold mb-4">实战场景模拟器</h2>
+                <p class="text-gray-400">选择场景，体验5W2H如何在实际工作中应用</p>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3 mb-8">
+                <button onclick="loadScenario('product')" class="scenario-btn px-6 py-3 bg-blue-600 hover:bg-blue-500 rounded-xl font-medium transition-all transform hover:scale-105 active:scale-95 shadow-lg shadow-blue-600/20" data-scenario="product">
+                    <span class="mr-2">📱</span>产品开发
+                </button>
+                <button onclick="loadScenario('event')" class="scenario-btn px-6 py-3 bg-purple-600 hover:bg-purple-500 rounded-xl font-medium transition-all transform hover:scale-105 active:scale-95 shadow-lg shadow-purple-600/20" data-scenario="event">
+                    <span class="mr-2">🎉</span>活动策划
+                </button>
+                <button onclick="loadScenario('marketing')" class="scenario-btn px-6 py-3 bg-pink-600 hover:bg-pink-500 rounded-xl font-medium transition-all transform hover:scale-105 active:scale-95 shadow-lg shadow-pink-600/20" data-scenario="marketing">
+                    <span class="mr-2">📢</span>营销推广
+                </button>
+                <button onclick="loadScenario('problem')" class="scenario-btn px-6 py-3 bg-orange-600 hover:bg-orange-500 rounded-xl font-medium transition-all transform hover:scale-105 active:scale-95 shadow-lg shadow-orange-600/20" data-scenario="problem">
+                    <span class="mr-2">🔧</span>问题解决
+                </button>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6 sm:p-8 min-h-[400px] relative overflow-hidden" id="scenarioPanel">
+                <div id="scenarioContent" class="scenario-content relative z-10">
+                    <div class="text-center text-gray-500 mt-20">
+                        <div class="text-6xl mb-4 animate-bounce">👆</div>
+                        <p class="text-xl font-medium">选择上方场景开始体验</p>
+                        <p class="text-sm mt-2 opacity-70">查看5W2H在不同领域的实际应用案例</p>
+                    </div>
+                </div>
+                
+                <div class="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-blue-500/5 to-purple-500/5 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute bottom-0 left-0 w-96 h-96 bg-gradient-to-tr from-pink-500/5 to-orange-500/5 rounded-full blur-3xl pointer-events-none"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 互动练习 -->
+    <section id="practice" class="py-20 bg-gradient-to-br from-indigo-950 to-slate-900">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl sm:text-4xl font-bold mb-4">互动练习场</h2>
+                <p class="text-gray-400 mb-2">将5W2H维度拖拽或点击匹配到对应描述</p>
+                <p class="text-xs text-gray-500">支持触摸操作，适合手机练习</p>
+            </div>
+
+            <div class="glass-card rounded-3xl p-4 sm:p-8">
+                <div class="mb-6 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-bold text-blue-400">案例：新品发布会筹备</h3>
+                        <p class="text-sm text-gray-400 mt-1">请将维度标签匹配到右侧描述</p>
+                    </div>
+                    <button onclick="resetPractice()" class="px-4 py-2 text-sm border border-white/20 rounded-lg hover:bg-white/10 transition-colors flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        重置
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 左侧：可拖拽项 -->
+                    <div class="lg:col-span-1">
+                        <p class="text-xs text-gray-500 mb-3 uppercase tracking-wider">维度标签（点击或拖拽）</p>
+                        <div class="flex flex-wrap gap-2" id="draggablesContainer">
+                            <div class="draggable-item px-4 py-2 bg-blue-600 rounded-lg font-bold text-sm shadow-lg select-none" data-type="what" id="drag-what">What</div>
+                            <div class="draggable-item px-4 py-2 bg-purple-600 rounded-lg font-bold text-sm shadow-lg select-none" data-type="why" id="drag-why">Why</div>
+                            <div class="draggable-item px-4 py-2 bg-pink-600 rounded-lg font-bold text-sm shadow-lg select-none" data-type="who" id="drag-who">Who</div>
+                            <div class="draggable-item px-4 py-2 bg-orange-600 rounded-lg font-bold text-sm shadow-lg select-none" data-type="when" id="drag-when">When</div>
+                            <div class="draggable-item px-4 py-2 bg-emerald-600 rounded-lg font-bold text-sm shadow-lg select-none" data-type="where" id="drag-where">Where</div>
+                            <div class="draggable-item px-4 py-2 bg-cyan-600 rounded-lg font-bold text-sm shadow-lg select-none" data-type="how" id="drag-how">How</div>
+                            <!-- 黄球就在这里！ -->
+                            <div class="draggable-item px-4 py-2 bg-amber-500 rounded-lg font-bold text-sm shadow-lg select-none text-slate-900" data-type="howmuch" id="drag-howmuch">How much</div>
+                        </div>
+                        
+                        <div class="mt-6 p-4 bg-white/5 rounded-lg border border-white/10">
+                            <p class="text-xs text-gray-400 mb-2">练习进度</p>
+                            <div class="w-full bg-slate-700 rounded-full h-2">
+                                <div id="progressBar" class="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2"><span id="matchCount">0</span> / 7 已完成</p>
+                        </div>
+                    </div>
+
+                    <!-- 右侧：放置区域 -->
+                    <div class="lg:col-span-2 space-y-3" id="dropZones">
+                        <div class="drop-zone p-4 rounded-xl border-2 border-dashed border-slate-600 bg-slate-800/30 flex items-center gap-4" data-accept="what">
+                            <div class="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center text-xs text-gray-400 flex-shrink-0">?</div>
+                            <p class="text-sm text-gray-300">发布新一代智能手表X7，展示健康监测功能</p>
+                        </div>
+                        
+                        <div class="drop-zone p-4 rounded-xl border-2 border-dashed border-slate-600 bg-slate-800/30 flex items-center gap-4" data-accept="why">
+                            <div class="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center text-xs text-gray-400 flex-shrink-0">?</div>
+                            <p class="text-sm text-gray-300">抢占市场份额，建立品牌技术领先形象</p>
+                        </div>
+                        
+                        <div class="drop-zone p-4 rounded-xl border-2 border-dashed border-slate-600 bg-slate-800/30 flex items-center gap-4" data-accept="who">
+                            <div class="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center text-xs text-gray-400 flex-shrink-0">?</div>
+                            <p class="text-sm text-gray-300">市场部主导，研发部支持，CEO出席 keynote</p>
+                        </div>
+                        
+                        <div class="drop-zone p-4 rounded-xl border-2 border-dashed border-slate-600 bg-slate-800/30 flex items-center gap-4" data-accept="when">
+                            <div class="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center text-xs text-gray-400 flex-shrink-0">?</div>
+                            <p class="text-sm text-gray-300">2024年9月15日下午2点，持续3小时</p>
+                        </div>
+                        
+                        <div class="drop-zone p-4 rounded-xl border-2 border-dashed border-slate-600 bg-slate-800/30 flex items-center gap-4" data-accept="where">
+                            <div class="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center text-xs text-gray-400 flex-shrink-0">?</div>
+                            <p class="text-sm text-gray-300">上海国际会议中心，同时线上直播</p>
+                        </div>
+                        
+                        <div class="drop-zone p-4 rounded-xl border-2 border-dashed border-slate-600 bg-slate-800/30 flex items-center gap-4" data-accept="how">
+                            <div class="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center text-xs text-gray-400 flex-shrink-0">?</div>
+                            <p class="text-sm text-gray-300">主题演讲+产品演示+媒体体验区+线上互动抽奖</p>
+                        </div>
+                        
+                        <div class="drop-zone p-4 rounded-xl border-2 border-dashed border-slate-600 bg-slate-800/30 flex items-center gap-4" data-accept="howmuch">
+                            <div class="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center text-xs text-gray-400 flex-shrink-0">?</div>
+                            <p class="text-sm text-gray-300">总预算200万，预期媒体曝光5000万次，销售目标首月10万台</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="successMessage" class="hidden mt-6 p-4 bg-emerald-500/20 border border-emerald-500/30 rounded-xl text-center">
+                    <div class="text-3xl mb-2">🎉</div>
+                    <p class="text-emerald-400 font-bold text-lg">恭喜！你已掌握5W2H分析法</p>
+                    <p class="text-sm text-gray-400 mt-1">所有维度匹配正确</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 总结 -->
+    <section class="py-16 bg-slate-950 border-t border-white/5">
+        <div class="max-w-4xl mx-auto px-4 text-center">
+            <h2 class="text-2xl font-bold mb-8 text-gray-300">记忆心法</h2>
+            <div class="glass-card rounded-2xl p-8 mb-8 inline-block w-full max-w-2xl">
+                <p class="text-lg sm:text-xl leading-relaxed text-gray-300 font-light">
+                    <span class="text-blue-400 font-bold">什么事</span>，
+                    <span class="text-purple-400 font-bold">为何做</span>，
+                    <span class="text-pink-400 font-bold">谁来做</span>，
+                    <span class="text-orange-400 font-bold">何时做</span>，
+                    <span class="text-emerald-400 font-bold">何地做</span>，
+                    <span class="text-cyan-400 font-bold">如何做</span>，
+                    <span class="text-amber-400 font-bold">何代价</span>
+                </p>
+            </div>
+            <p class="text-gray-600 text-sm max-w-xl mx-auto">
+                5W2H分析法适用于项目管理、策划方案、问题分析、报告撰写等多种场景，<br>
+                帮助你有条理地梳理思路，确保不遗漏关键要素。
+            </p>
+        </div>
+    </section>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+        
+        let selectedElement = null;
+        let matchedCount = 0;
+        let isTouch = window.matchMedia('(pointer: coarse)').matches;
+        let activeAnimations = []; // 跟踪活动动画
+        
+        const dimensions = [
+            { id: 'what', letter: 'W', title: 'What', desc: '是什么？目标与内容', color: '#3b82f6', examples: '例：开发移动APP、举办发布会' },
+            { id: 'why', letter: 'W', title: 'Why', desc: '为什么？原因与目的', color: '#a855f7', examples: '例：提升效率、降低成本' },
+            { id: 'who', letter: 'W', title: 'Who', desc: '谁？负责人与参与方', color: '#ec4899', examples: '例：产品总监、5人团队' },
+            { id: 'when', letter: 'W', title: 'When', desc: '何时？时间安排', color: '#f97316', examples: '例：3月启动、6月上线' },
+            { id: 'where', letter: 'W', title: 'Where', desc: '何处？地点与范围', color: '#10b981', examples: '例：上海、线上平台' },
+            { id: 'how', letter: 'H', title: 'How', desc: '怎么做？方法流程', color: '#06b6d4', examples: '例：敏捷开发、A/B测试' },
+            { id: 'howmuch', letter: 'H', title: 'How much', desc: '多少？成本与资源', color: '#f59e0b', examples: '例：预算50万、ROI 300%' }
+        ];
+        
+        function initStructureMap() {
+            const container = document.getElementById('structureMap');
+            const svg = document.getElementById('connectionSvg');
+            const centerX = container.offsetWidth / 2;
+            const centerY = container.offsetHeight / 2;
+            const radius = Math.min(centerX, centerY) * 0.7;
+            
+            svg.innerHTML = '';
+            
+            // 移除旧节点（保留中心节点）
+            container.querySelectorAll('.satellite-node').forEach(n => n.remove());
+            
+            dimensions.forEach((dim, index) => {
+                const angle = (index * 51.4) * (Math.PI / 180) - Math.PI / 2;
+                const x = centerX + Math.cos(angle) * radius;
+                const y = centerY + Math.sin(angle) * radius;
+                
+                const node = document.createElement('div');
+                node.className = 'satellite-node';
+                node.style.backgroundColor = dim.color;
+                node.style.left = (x - 30) + 'px';
+                node.style.top = (y - 30) + 'px';
+                node.style.color = 'white';
+                node.innerHTML = dim.letter === 'H' && dim.id === 'howmuch' ? 'H$' : dim.letter;
+                node.dataset.index = index;
+                
+                node.addEventListener('mouseenter', (e) => showPopup(e, dim));
+                node.addEventListener('mouseleave', hidePopup);
+                node.addEventListener('click', (e) => {
+                    showPopup(e, dim);
+                    activateNode(index);
+                });
+                
+                container.appendChild(node);
+                
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', centerX);
+                line.setAttribute('y1', centerY);
+                line.setAttribute('x2', x);
+                line.setAttribute('y2', y);
+                line.setAttribute('stroke', dim.color);
+                line.classList.add('connection-line');
+                line.dataset.index = index;
+                svg.appendChild(line);
+            });
+        }
+        
+        function showPopup(e, dim) {
+            const popup = document.getElementById('infoPopup');
+            const rect = e.target.getBoundingClientRect();
+            
+            document.getElementById('popupTitle').textContent = dim.title;
+            document.getElementById('popupTitle').style.color = dim.color;
+            document.getElementById('popupDesc').textContent = dim.desc;
+            document.getElementById('popupExample').textContent = dim.examples;
+            
+            let left = rect.right + 10;
+            let top = rect.top;
+            
+            if (left + 280 > window.innerWidth) {
+                left = rect.left - 290;
+            }
+            if (top + 150 > window.innerHeight) {
+                top = window.innerHeight - 160;
+            }
+            
+            popup.style.left = left + 'px';
+            popup.style.top = top + 'px';
+            popup.classList.add('show');
+            
+            document.querySelector(`.connection-line[data-index="${e.target.dataset.index}"]`)?.classList.add('active');
+        }
+        
+        function hidePopup() {
+            document.getElementById('infoPopup').classList.remove('show');
+            document.querySelectorAll('.connection-line').forEach(l => l.classList.remove('active'));
+        }
+        
+        function activateNode(index) {
+            const node = document.querySelector(`.satellite-node[data-index="${index}"]`);
+            if (!node) return;
+            node.classList.add('active');
+            gsap.fromTo(node, 
+                { scale: 1.2 },
+                { scale: 1, duration: 0.5, ease: "elastic.out(1, 0.3)" }
+            );
+            setTimeout(() => node.classList.remove('active'), 1000);
+        }
+        
+        function activateAllNodes() {
+            dimensions.forEach((_, index) => {
+                setTimeout(() => activateNode(index), index * 100);
+            });
+        }
+        
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(initStructureMap, 250);
+        });
+        
+        // 修复：粒子系统
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animationId;
+        let frameCount = 0;
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 0.3;
+                this.speedY = (Math.random() - 0.5) * 0.3;
+                this.opacity = Math.random() * 0.5 + 0.1;
+            }
+            
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                
+                // 边界反弹
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+            }
+            
+            draw() {
+                ctx.fillStyle = `rgba(147, 197, 253, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        function initParticles() {
+            particles = [];
+            const count = isTouch ? 30 : 60;
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle());
+            }
+        }
+        
+        function animateParticles() {
+            frameCount++;
+            if (frameCount % 2 !== 0) {
+                animationId = requestAnimationFrame(animateParticles);
+                return;
+            }
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            
+            if (particles.length <= 40) {
+                particles.forEach((p1, i) => {
+                    particles.slice(i + 1).forEach(p2 => {
+                        const dx = p1.x - p2.x;
+                        const dy = p1.y - p2.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        if (dist < 100) {
+                            ctx.strokeStyle = `rgba(147, 197, 253, ${0.1 * (1 - dist / 100)})`;
+                            ctx.lineWidth = 0.5;
+                            ctx.beginPath();
+                            ctx.moveTo(p1.x, p1.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.stroke();
+                        }
+                    });
+                });
+            }
+            
+            animationId = requestAnimationFrame(animateParticles);
+        }
+        
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                cancelAnimationFrame(animationId);
+            } else {
+                animateParticles();
+            }
+        });
+        
+        function toggleCard(card) {
+            const isExpanded = card.classList.contains('expanded');
+            
+            document.querySelectorAll('.detail-card').forEach(c => {
+                if (c !== card) {
+                    c.classList.remove('expanded');
+                    c.querySelector('.expand-icon').style.transform = 'rotate(0deg)';
+                }
+            });
+            
+            if (!isExpanded) {
+                card.classList.add('expanded');
+                card.querySelector('.expand-icon').style.transform = 'rotate(180deg)';
+                const color = card.dataset.color;
+                card.style.borderColor = `var(--${color}-500, rgba(255,255,255,0.2))`;
+            } else {
+                card.classList.remove('expanded');
+                card.querySelector('.expand-icon').style.transform = 'rotate(0deg)';
+                card.style.borderColor = 'rgba(255,255,255,0.1)';
+            }
+        }
+        
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.detail-card')) {
+                document.querySelectorAll('.detail-card').forEach(c => {
+                    c.classList.remove('expanded');
+                    c.querySelector('.expand-icon').style.transform = 'rotate(0deg)';
+                });
+            }
+        });
+        
+        const scenarios = {
+            product: {
+                title: "新产品开发项目管理",
+                icon: "📱",
+                color: "blue",
+                steps: [
+                    { w: 'What', content: '开发面向Z世代的语音社交APP，主打兴趣聊天室', color: 'blue' },
+                    { w: 'Why', content: '现有产品功能复杂，市场需要更轻量化的社交工具', color: 'purple' },
+                    { w: 'Who', content: '产品总监负责，3名全栈工程师，1名UI设计师', color: 'pink' },
+                    { w: 'When', content: 'MVP版本2个月上线，正式版4个月后发布', color: 'orange' },
+                    { w: 'Where', content: '初期聚焦一线城市大学生，逐步扩展至二三线', color: 'emerald' },
+                    { w: 'How', content: '采用Flutter跨平台开发，敏捷开发模式，小步快跑', color: 'cyan' },
+                    { w: 'How much', content: '开发成本80万，推广预算120万，目标10万DAU', color: 'amber' }
+                ]
+            },
+            event: {
+                title: "公司年会策划方案",
+                icon: "🎉",
+                color: "purple",
+                steps: [
+                    { w: 'What', content: '2024年度盛典暨优秀员工表彰大会', color: 'blue' },
+                    { w: 'Why', content: '总结年度成绩，增强团队凝聚力，激励员工', color: 'purple' },
+                    { w: 'Who', content: '行政部统筹，各部门出节目，HR负责颁奖', color: 'pink' },
+                    { w: 'When', content: '2024年1月20日（周六）18:00-22:00', color: 'orange' },
+                    { w: 'Where', content: '希尔顿酒店宴会厅，预计300人规模', color: 'emerald' },
+                    { w: 'How', content: '签到→晚宴→表演→抽奖→颁奖→after party', color: 'cyan' },
+                    { w: 'How much', content: '总预算15万，人均500元，奖品预算5万', color: 'amber' }
+                ]
+            },
+            marketing: {
+                title: "双11营销推广计划",
+                icon: "📢",
+                color: "pink",
+                steps: [
+                    { w: 'What', content: '双十一全渠道促销，主打新品套装', color: 'blue' },
+                    { w: 'Why', content: '清空库存，冲刺年度销售额，获取新客', color: 'purple' },
+                    { w: 'Who', content: '市场部牵头，电商团队执行，客服部支持', color: 'pink' },
+                    { w: 'When', content: '预热期11.1-11.10，爆发期11.11，返场11.12-13', color: 'orange' },
+                    { w: 'Where', content: '天猫旗舰店、抖音直播间、线下门店同步', color: 'emerald' },
+                    { w: 'How', content: '满减+秒杀+直播+社群裂变+线下体验', color: 'cyan' },
+                    { w: 'How much', content: '推广费200万，备货500万，目标GMV 2000万', color: 'amber' }
+                ]
+            },
+            problem: {
+                title: "用户留存率下降分析",
+                icon: "🔧",
+                color: "orange",
+                steps: [
+                    { w: 'What', content: 'APP次月留存率从45%下降至32%', color: 'blue' },
+                    { w: 'Why', content: '新版本UI改动过大，老用户不适应', color: 'purple' },
+                    { w: 'Who', content: '数据分析师发现，产品经理主导优化', color: 'pink' },
+                    { w: 'When', content: '问题发现于10月，11月完成优化', color: 'orange' },
+                    { w: 'Where', content: '主要影响iOS用户，特别是iOS 15以上', color: 'emerald' },
+                    { w: 'How', content: 'A/B测试恢复旧版导航+新手引导优化', color: 'cyan' },
+                    { w: 'How much', content: '投入2人月成本，召回预算10万，目标恢复40%', color: 'amber' }
+                ]
+            }
+        };
+        
+        function loadScenario(type) {
+            const data = scenarios[type];
+            const container = document.getElementById('scenarioContent');
+            
+            document.querySelectorAll('.scenario-btn').forEach(btn => {
+                if (btn.dataset.scenario === type) {
+                    btn.classList.add('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-slate-900');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-slate-900');
+                }
+            });
+            
+            gsap.to(container, {
+                opacity: 0,
+                y: 10,
+                duration: 0.2,
+                onComplete: () => {
+                    let html = `
+                        <div class="mb-6 text-center">
+                            <div class="text-5xl mb-3">${data.icon}</div>
+                            <h3 class="text-2xl font-bold text-${data.color}-400">${data.title}</h3>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    `;
+                    
+                    data.steps.forEach((step, index) => {
+                        html += `
+                            <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700 hover:border-${step.color}-500/50 transition-all group">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="px-2 py-1 bg-${step.color}-600 rounded text-xs font-bold">${step.w}</span>
+                                    <div class="h-px flex-1 bg-gradient-to-r from-${step.color}-500/30 to-transparent"></div>
+                                </div>
+                                <p class="text-gray-300 text-sm leading-relaxed group-hover:text-white transition-colors">${step.content}</p>
+                            </div>
+                        `;
+                    });
+                    
+                    html += '</div>';
+                    container.innerHTML = html;
+                    
+                    gsap.fromTo(container, 
+                        { opacity: 0, y: -10 },
+                        { opacity: 1, y: 0, duration: 0.3 }
+                    );
+                }
+            });
+        }
+        
+        // 修复：练习场逻辑
+        let touchDragItem = null;
+        let touchStartPos = {x: 0, y: 0};
+        let touchCurrentPos = {x: 0, y: 0};
+        let originalParent = null;
+        let placeholder = null;
+        
+        function initPractice() {
+            const draggables = document.querySelectorAll('.draggable-item');
+            const dropZones = document.querySelectorAll('.drop-zone');
+            
+            draggables.forEach(item => {
+                // 鼠标拖拽
+                item.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('type', item.dataset.type);
+                    e.dataTransfer.effectAllowed = 'move';
+                    item.style.opacity = '0.5';
+                });
+                
+                item.addEventListener('dragend', () => {
+                    item.style.opacity = '1';
+                });
+                
+                // 触摸支持 - 修复飞走bug
+                item.addEventListener('touchstart', handleTouchStart, {passive: false});
+                item.addEventListener('touchmove', handleTouchMove, {passive: false});
+                item.addEventListener('touchend', handleTouchEnd);
+                item.addEventListener('touchcancel', handleTouchEnd); // 意外中断时也要处理
+                
+                // 点击选择
+                item.addEventListener('click', (e) => {
+                    e.stopPropagation(); // 防止冒泡
+                    selectDraggable(item);
+                });
+            });
+            
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    zone.classList.add('drag-over');
+                });
+                
+                zone.addEventListener('dragleave', () => {
+                    zone.classList.remove('drag-over');
+                });
+                
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                    const type = e.dataTransfer.getData('type');
+                    checkMatch(zone, type);
+                });
+                
+                zone.addEventListener('click', () => {
+                    if (selectedElement && !zone.classList.contains('matched')) {
+                        checkMatch(zone, selectedElement.dataset.type);
+                    }
+                });
+            });
+            
+            // 点击空白处取消选择
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.draggable-item') && !e.target.closest('.drop-zone')) {
+                    clearSelection();
+                }
+            });
+        }
+        
+        function handleTouchStart(e) {
+            if (e.target.classList.contains('matched')) return;
+            
+            const touch = e.touches[0];
+            touchDragItem = e.target;
+            touchStartPos = {x: touch.clientX, y: touch.clientY};
+            touchCurrentPos = {x: touch.clientX, y: touch.clientY};
+            
+            // 记录原始父元素和位置
+            originalParent = touchDragItem.parentNode;
+            const rect = touchDragItem.getBoundingClientRect();
+            
+            // 创建占位符防止布局塌陷
+            placeholder = document.createElement('div');
+            placeholder.style.width = rect.width + 'px';
+            placeholder.style.height = rect.height + 'px';
+            placeholder.style.display = 'inline-block';
+            placeholder.style.margin = '4px';
+            
+            // 延迟选择，如果是短按不触发拖动
+            touchDragItem.touchTimeout = setTimeout(() => {
+                if (touchDragItem && Math.abs(touchCurrentPos.x - touchStartPos.x) < 5 && Math.abs(touchCurrentPos.y - touchStartPos.y) < 5) {
+                    selectDraggable(touchDragItem);
+                }
+            }, 200);
+        }
+        
+        function handleTouchMove(e) {
+            if (!touchDragItem) return;
+            e.preventDefault(); // 防止滚动
+            
+            const touch = e.touches[0];
+            touchCurrentPos = {x: touch.clientX, y: touch.clientY};
+            
+            // 如果移动距离超过阈值，开始拖动
+            const dx = touchCurrentPos.x - touchStartPos.x;
+            const dy = touchCurrentPos.y - touchStartPos.y;
+            const distance = Math.sqrt(dx*dx + dy*dy);
+            
+            if (distance > 10 && !touchDragItem.classList.contains('dragging')) {
+                // 开始拖动
+                clearTimeout(touchDragItem.touchTimeout);
+                
+                const rect = touchDragItem.getBoundingClientRect();
+                
+                // 移到body并fixed定位
+                document.body.appendChild(touchDragItem);
+                touchDragItem.classList.add('dragging');
+                touchDragItem.style.width = rect.width + 'px';
+                touchDragItem.style.left = (touch.clientX - rect.width/2) + 'px';
+                touchDragItem.style.top = (touch.clientY - rect.height/2) + 'px';
+                
+                // 插入占位符
+                if (originalParent && placeholder) {
+                    originalParent.insertBefore(placeholder, originalParent.children[Array.from(originalParent.children).indexOf(touchDragItem)]);
+                }
+            }
+            
+            if (touchDragItem.classList.contains('dragging')) {
+                touchDragItem.style.left = (touch.clientX - touchDragItem.offsetWidth/2) + 'px';
+                touchDragItem.style.top = (touch.clientY - touchDragItem.offsetHeight/2) + 'px';
+                
+                // 高亮下方的放置区
+                const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                const dropZone = elemBelow?.closest('.drop-zone');
+                
+                document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('drag-over'));
+                if (dropZone && !dropZone.classList.contains('matched')) {
+                    dropZone.classList.add('drag-over');
+                }
+            }
+        }
+        
+        function handleTouchEnd(e) {
+            if (!touchDragItem) return;
+            
+            clearTimeout(touchDragItem.touchTimeout);
+            
+            if (touchDragItem.classList.contains('dragging')) {
+                // 检查放置位置
+                const touch = e.changedTouches[0];
+                const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                const dropZone = elemBelow?.closest('.drop-zone');
+                
+                if (dropZone) {
+                    checkMatch(dropZone, touchDragItem.dataset.type);
+                    dropZone.classList.remove('drag-over');
+                }
+                
+                // 恢复元素到原位置
+                touchDragItem.classList.remove('dragging');
+                touchDragItem.style.position = '';
+                touchDragItem.style.left = '';
+                touchDragItem.style.top = '';
+                touchDragItem.style.width = '';
+                
+                if (originalParent && placeholder) {
+                    originalParent.insertBefore(touchDragItem, placeholder);
+                    placeholder.remove();
+                }
+            }
+            
+            touchDragItem = null;
+            placeholder = null;
+            originalParent = null;
+        }
+        
+        function selectDraggable(item) {
+            if (item.classList.contains('matched')) return;
+            
+            // 如果点击的是已选中的，取消选择（修复：确保移除类）
+            if (selectedElement === item) {
+                clearSelection();
+                return;
+            }
+            
+            // 先清除其他选择
+            clearSelection();
+            
+            selectedElement = item;
+            item.classList.add('selected');
+            
+            // 视觉反馈
+            gsap.to(item, {scale: 1.1, duration: 0.2, ease: "back.out(1.7)"});
+        }
+        
+        function clearSelection() {
+            if (selectedElement) {
+                selectedElement.classList.remove('selected');
+                gsap.to(selectedElement, {scale: 1, duration: 0.2});
+                selectedElement = null;
+            }
+        }
+        
+        function checkMatch(zone, type) {
+            if (!type || zone.classList.contains('matched')) return;
+            
+            if (zone.dataset.accept === type) {
+                // 成功匹配
+                zone.classList.add('matched', 'success-pulse');
+                zone.classList.remove('border-dashed', 'border-slate-600', 'drag-over');
+                zone.style.borderColor = '#10b981';
+                
+                // 更新图标
+                const icon = zone.querySelector('div');
+                if (icon) {
+                    icon.textContent = '✓';
+                    icon.className = 'w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-white flex-shrink-0';
+                }
+                
+                // 找到对应的draggable并标记为已匹配（修复：确保清理状态）
+                const draggable = document.querySelector(`.draggable-item[data-type="${type}"]`);
+                if (draggable) {
+                    draggable.classList.add('matched');
+                    draggable.classList.remove('selected');
+                    
+                    // 动画隐藏
+                    gsap.to(draggable, {
+                        scale: 0.8, 
+                        opacity: 0, 
+                        duration: 0.3,
+                        onComplete: () => {
+                            draggable.style.visibility = 'hidden';
+                        }
+                    });
+                }
+                
+                if (selectedElement === draggable) {
+                    selectedElement = null;
+                }
+                
+                matchedCount++;
+                updateProgress();
+                
+                // 成功粒子效果（限制在可视区域内）
+                createBoundedParticles(zone, '#10b981');
+                
+                if (matchedCount === 7) {
+                    setTimeout(showSuccess, 600);
+                }
+            } else {
+                // 失败震动
+                gsap.to(zone, {
+                    x: 5, 
+                    duration: 0.05, 
+                    yoyo: true, 
+                    repeat: 3,
+                    onComplete: () => gsap.set(zone, {x: 0})
+                });
+            }
+        }
+        
+        // 修复：限制粒子在可视区域内
+        function createBoundedParticles(element, color) {
+            const rect = element.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            for (let i = 0; i < 8; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle w-2 h-2 rounded-full z-50';
+                p.style.backgroundColor = color;
+                p.style.left = centerX + 'px';
+                p.style.top = centerY + 'px';
+                document.body.appendChild(p);
+                
+                const angle = (i / 8) * Math.PI * 2;
+                const velocity = 30 + Math.random() * 30;
+                const tx = Math.cos(angle) * velocity;
+                const ty = Math.sin(angle) * velocity;
+                
+                // 使用GSAP并确保清理
+                const anim = gsap.to(p, {
+                    x: tx,
+                    y: ty,
+                    opacity: 0,
+                    duration: 0.6,
+                    ease: "power2.out",
+                    onComplete: () => {
+                        p.remove();
+                        // 从活动动画列表移除
+                        activeAnimations = activeAnimations.filter(a => a !== anim);
+                    }
+                });
+                
+                activeAnimations.push(anim);
+            }
+        }
+        
+        function updateProgress() {
+            const percent = (matchedCount / 7) * 100;
+            document.getElementById('progressBar').style.width = percent + '%';
+            document.getElementById('matchCount').textContent = matchedCount;
+        }
+        
+        function showSuccess() {
+            const msg = document.getElementById('successMessage');
+            msg.classList.remove('hidden');
+            gsap.from(msg, {scale: 0.8, opacity: 0, duration: 0.5, ease: "back.out(1.7)"});
+            
+            // 礼花效果 - 限制在屏幕内
+            const colors = ['#60A5FA', '#A78BFA', '#F472B6', '#FBBF24'];
+            for (let i = 0; i < 30; i++) {
+                const c = document.createElement('div');
+                c.className = 'particle w-3 h-3 rounded-sm z-50';
+                c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                // 从屏幕中心开始
+                const startX = window.innerWidth / 2;
+                const startY = window.innerHeight / 2;
+                c.style.left = startX + 'px';
+                c.style.top = startY + 'px';
+                
+                document.body.appendChild(c);
+                
+                // 限制目标位置在屏幕内80%范围
+                const maxDist = Math.min(window.innerWidth, window.innerHeight) * 0.4;
+                const angle = Math.random() * Math.PI * 2;
+                const dist = Math.random() * maxDist;
+                const tx = Math.cos(angle) * dist;
+                const ty = Math.sin(angle) * dist;
+                
+                const anim = gsap.to(c, {
+                    x: tx,
+                    y: ty,
+                    rotation: Math.random() * 360,
+                    opacity: 0,
+                    duration: 1.5,
+                    ease: "power2.out",
+                    onComplete: () => {
+                        c.remove();
+                        activeAnimations = activeAnimations.filter(a => a !== anim);
+                    }
+                });
+                
+                activeAnimations.push(anim);
+            }
+        }
+        
+        function resetPractice() {
+            // 清理所有活动动画（防止飞走的粒子继续存在）
+            activeAnimations.forEach(anim => anim.kill());
+            activeAnimations = [];
+            
+            // 清理所有粒子元素
+            document.querySelectorAll('.particle').forEach(p => p.remove());
+            
+            matchedCount = 0;
+            selectedElement = null;
+            updateProgress();
+            
+            document.getElementById('successMessage').classList.add('hidden');
+            
+            // 重置放置区
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.className = 'drop-zone p-4 rounded-xl border-2 border-dashed border-slate-600 bg-slate-800/30 flex items-center gap-4';
+                zone.style.borderColor = '';
+                zone.style.transform = '';
+                
+                const icon = zone.querySelector('div');
+                if (icon) {
+                    icon.textContent = '?';
+                    icon.className = 'w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center text-xs text-gray-400 flex-shrink-0';
+                }
+            });
+            
+            // 重置所有draggable（修复：确保完全重置状态）
+            document.querySelectorAll('.draggable-item').forEach(d => {
+                // 杀掉可能存在的gsap动画
+                gsap.killTweensOf(d);
+                
+                d.classList.remove('matched', 'selected', 'dragging');
+                d.style = ''; // 清除所有内联样式
+                d.style.visibility = 'visible';
+                d.style.opacity = '1';
+                d.style.transform = 'scale(1)';
+                d.style.position = 'relative';
+                d.style.display = 'inline-block';
+                
+                // 确保回到正确容器
+                const container = document.getElementById('draggablesContainer');
+                if (d.parentNode !== container) {
+                    container.appendChild(d);
+                }
+            });
+        }
+        
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        }
+        
+        function initScrollAnimations() {
+            gsap.utils.toArray('.detail-card').forEach((card, i) => {
+                gsap.from(card, {
+                    scrollTrigger: {
+                        trigger: card,
+                        start: 'top 85%',
+                        toggleActions: 'play none none reverse'
+                    },
+                    y: 30,
+                    opacity: 0,
+                    duration: 0.5,
+                    delay: i * 0.05
+                });
+            });
+        }
+        
+        let lastScroll = 0;
+        window.addEventListener('scroll', () => {
+            const navbar = document.getElementById('navbar');
+            const currentScroll = window.pageYOffset;
+            
+            if (currentScroll > 50) {
+                navbar.classList.add('shadow-lg');
+            } else {
+                navbar.classList.remove('shadow-lg');
+            }
+            
+            lastScroll = currentScroll;
+        });
+        
+        // 初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            resizeCanvas();
+            initParticles();
+            animateParticles();
+            initStructureMap();
+            initPractice();
+            initScrollAnimations();
+        });
+        
+        window.addEventListener('beforeunload', () => {
+            cancelAnimationFrame(animationId);
+        });
+    </script>
+</body>
+</html>
